@@ -95,6 +95,30 @@ export function getDemoSearch(id: string, db?: Db): DemoSearch | null {
   };
 }
 
+// Narrow a stored search snapshot to blocks connected to any of `channelIds`.
+// Membership is checked against the live block_channels table (a Hit only
+// carries one arbitrary channel_title, so it can't be filtered on directly).
+export function filterDemoSearchByChannels(
+  demo: DemoSearch,
+  channelIds: number[],
+  db?: Db,
+): DemoSearch {
+  if (demo.kind !== "search") return demo;
+  const result = demo.result as DemoSearchResult;
+  if (result.hits.length === 0) return demo;
+  const inList = channelIds.map(() => "?").join(",");
+  const rows = dbOrDefault(db)
+    .prepare(
+      `SELECT DISTINCT block_id FROM block_channels WHERE channel_id IN (${inList})`,
+    )
+    .all(...channelIds) as { block_id: number }[];
+  const allowed = new Set(rows.map((r) => r.block_id));
+  return {
+    ...demo,
+    result: { ...result, hits: result.hits.filter((h) => allowed.has(h.block_id)) },
+  };
+}
+
 export type UpsertDemoSearchInput = {
   id: string;
   kind: DemoSearchKind;

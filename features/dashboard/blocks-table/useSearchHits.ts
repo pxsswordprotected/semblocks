@@ -214,7 +214,7 @@ export function useSearchHits(
   const filters = parseSearchFilters(params);
   const filterKey = searchFiltersKey(filters);
   const key = demo
-    ? `demo:${demo}`
+    ? `demo:${demo}|channels:${channels}`
     : `${sid ? `sid:${sid}` : `q:${q}`}|channels:${channels}|k:${safeResultLimit}|${filterKey}`;
 
   // Bumping this counter re-runs the fetch effect for retry.
@@ -272,7 +272,9 @@ export function useSearchHits(
       try {
         const url =
           source === "demo"
-            ? `/api/demo-searches/${encodeURIComponent(demo)}`
+            ? `/api/demo-searches/${encodeURIComponent(demo)}${
+                channels ? `?channels=${encodeURIComponent(channels)}` : ""
+              }`
             : (() => {
                 const rp = new URLSearchParams();
                 if (sid) rp.set("sid", sid);

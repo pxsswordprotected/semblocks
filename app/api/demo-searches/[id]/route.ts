@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getDemoSearch } from "@/lib/demo-searches";
+import { filterDemoSearchByChannels, getDemoSearch } from "@/lib/demo-searches";
+import { parseChannelFilter } from "@/lib/search-core";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -8,11 +9,17 @@ type RouteContext = {
 export const runtime = "nodejs";
 
 // Public, zero-cost: serves a stored demo result snapshot. No OpenAI call.
-export async function GET(_req: Request, context: RouteContext) {
+// Optional `?channels=1,2` narrows search snapshots to those channels.
+export async function GET(req: Request, context: RouteContext) {
   const { id } = await context.params;
   const demo = getDemoSearch(id);
   if (!demo) {
     return NextResponse.json({ error: "Demo not found" }, { status: 404 });
   }
-  return NextResponse.json({ demo });
+  const channels = parseChannelFilter(
+    new URL(req.url).searchParams.get("channels"),
+  );
+  return NextResponse.json({
+    demo: channels ? filterDemoSearchByChannels(demo, channels) : demo,
+  });
 }
