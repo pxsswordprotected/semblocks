@@ -6,6 +6,7 @@ Bottom-left dashboard panel for read-only index status and owner-only maintenanc
 
 - `Index Status`: indexed profile, last sync, channels, blocks, block embedding progress, and missing embeddings.
 - `Enrichment`: OCR, external content, transcript, chunk, and chunk embedding counts with explicit error counts.
+- `Auto Pipeline` (dev mode only): unattended sync status — next run, last run and ingest, new blocks, resume point, consecutive failures, memory, per-stage timings. Polls `GET /api/pipeline/status`.
 - `Actions`: owner-only controls. `Run full pipeline` runs sync, OCR, external content, transcripts, chunks, and embedding in that order. Secondary buttons run the same endpoints individually.
 - `Debug`: failed and recent sync logs. Destructive rebuild tools are intentionally hidden.
 

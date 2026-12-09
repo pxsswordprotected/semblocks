@@ -9,6 +9,8 @@ import type { ChannelSummary } from "@/features/dashboard/channels/types";
 import type { DevStatusLog, DevStatusResponse } from "@/lib/dev-status";
 import { cn } from "@/lib/utils";
 import type { JobEventRow, JobRow } from "@/lib/job-types";
+import { AutoPipelineSection } from "./AutoPipelineSection";
+import { StatRow } from "./StatRow";
 
 type JobResponse = {
   job: JobRow;
@@ -22,7 +24,7 @@ type DeveloperPanelCardProps = {
   selectedChannels?: ChannelSummary[];
 };
 
-type SectionId = "index" | "enrichment" | "export" | "actions" | "debug";
+type SectionId = "index" | "enrichment" | "auto" | "export" | "actions" | "debug";
 
 type ActionId =
   | "pipeline"
@@ -45,6 +47,7 @@ type ApiError = {
 const SECTIONS: readonly { id: SectionId; title: string }[] = [
   { id: "index", title: "Index Status" },
   { id: "enrichment", title: "Enrichment" },
+  { id: "auto", title: "Auto Pipeline" },
   { id: "export", title: "Export" },
   { id: "actions", title: "Actions" },
   { id: "debug", title: "Debug" },
@@ -57,7 +60,7 @@ const STALE_OCR_JOB_MS = 2 * 60 * 1000;
 
 
 function isDevModeOnlySection(id: SectionId): boolean {
-  return id === "actions" || id === "debug";
+  return id === "actions" || id === "debug" || id === "auto";
 }
 
 export function DeveloperPanelCard({
@@ -134,10 +137,11 @@ export function DeveloperPanelCard({
   useEffect(() => {
     if (ownerMode) return;
     setOpenSections((prev) => {
-      if (!prev.has("actions") && !prev.has("debug")) return prev;
+      if (!prev.has("actions") && !prev.has("debug") && !prev.has("auto")) return prev;
       const next = new Set(prev);
       next.delete("actions");
       next.delete("debug");
+      next.delete("auto");
       return next;
     });
   }, [ownerMode]);
@@ -318,6 +322,8 @@ export function DeveloperPanelCard({
             }
           />
         );
+      case "auto":
+        return <AutoPipelineSection />;
       case "debug":
         return <DebugSection logs={status?.logs ?? []} />;
     }
@@ -766,30 +772,6 @@ function ActionButton({
     >
       {busy ? busyLabel ?? label : label}
     </Button>
-  );
-}
-
-function StatRow({
-  label,
-  value,
-  urgent = false,
-}: {
-  label: string;
-  value: string;
-  urgent?: boolean;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-3 border-b border-stroke/60 pb-1 last:border-b-0 last:pb-0">
-      <span className="text-black/50">{label}</span>
-      <span
-        className={cn(
-          "text-right font-bold text-neutral-800",
-          urgent && "text-error",
-        )}
-      >
-        {value}
-      </span>
-    </div>
   );
 }
 

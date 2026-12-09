@@ -105,6 +105,9 @@ SQLITE_PATH=/absolute/or/relative/path/to/your.db
 | `ARENA_TOKEN` | recommended | Raises Are.na API rate limits. |
 | `SQLITE_PATH` | no | Custom SQLite database path. Defaults to `data/aresearch.db`. |
 | `YT_DLP_PATH` | no | Custom `yt-dlp` binary path. Defaults to `yt-dlp` on PATH. |
+| `AUTO_SYNC_ENABLED` | no | `true` runs the full pipeline automatically (see Automatic sync). Off by default. |
+| `AUTO_SYNC_INTERVAL_HOURS` | no | Hours between automatic runs. Default `6`. |
+| `AUTO_SYNC_BOOT_DELAY_SECONDS` | no | Delay before the first run after server start. Default `30`. |
 
 ## Forking this for your own archive
 
@@ -145,6 +148,18 @@ The full sync job runs these stages:
 4. extract YouTube transcripts with `yt-dlp`
 5. chunk long text
 6. embed pending blocks/chunks
+
+### Automatic sync
+
+With `AUTO_SYNC_ENABLED=true` (set in `fly.toml`) the server runs the full pipeline shortly after boot and then every `AUTO_SYNC_INTERVAL_HOURS` (`instrumentation.ts` → `lib/auto-sync.ts`). The manual **Sync new blocks** button still works and shares the same job lock.
+
+The single-row `pipeline_state` table records which stage is running and which is next. If a run stops early, the next automatic run resumes at the first unfinished stage instead of starting over:
+
+- **Process killed** (out of memory, crash, redeploy): detected at boot because the stored worker id no longer exists. The run is marked interrupted and resumed.
+- **Rate limit or other error**: the run is marked interrupted or failed and retried with backoff (15 min, 30 min, 60 min, … capped at the sync interval).
+- **Some channels failed to fetch**: everything fetched is still enriched; the run is marked partial and the retry re-runs ingest.
+
+Manual syncs always start at ingest. The **Auto Pipeline** section of the dev panel (`/dev`) shows status, next run, last ingest, resume point, failures and memory use, from `GET /api/pipeline/status`.
 
 The schema lives in `data/schema.sql`. On first database open, the app creates the SQLite file and applies the schema automatically.
 

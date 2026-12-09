@@ -208,4 +208,29 @@ CREATE TABLE demo_searches (
 CREATE INDEX demo_searches_kind_idx
 ON demo_searches(kind, sort_order);
 
+-- Single-row state for the unattended sync pipeline (see lib/pipeline-state.ts).
+CREATE TABLE pipeline_state (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    run_status TEXT NOT NULL DEFAULT 'idle'
+        CHECK (run_status IN ('idle', 'running', 'ok', 'partial', 'failed', 'interrupted')),
+    run_trigger TEXT,
+    run_job_id TEXT,
+    run_worker_id TEXT,
+    run_started_at TEXT,
+    run_finished_at TEXT,
+    resume_stage INTEGER NOT NULL DEFAULT 0,
+    current_stage INTEGER,
+    reason TEXT,
+    last_error TEXT,
+    last_success_at TEXT,
+    last_ingest_at TEXT,
+    last_ingest_json TEXT,
+    stages_json TEXT NOT NULL DEFAULT '{}',
+    consecutive_failures INTEGER NOT NULL DEFAULT 0,
+    retry_at TEXT,
+    next_run_at TEXT,
+    peak_rss_mb INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+);
+
 

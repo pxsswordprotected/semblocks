@@ -8,6 +8,8 @@ primary_region = "dfw"
   NODE_ENV = "production"
   PORT = "3000"
   SQLITE_PATH = "/data/aresearch.db"
+  AUTO_SYNC_ENABLED = "true"
+  AUTO_SYNC_INTERVAL_HOURS = "6"
 
 [mounts]
   source = "data"
